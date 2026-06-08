@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animaz Pet Center | Data Science Dashboard v5.1</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 50: '#eef2ff', 100: '#e0e7ff', 500: '#6366f1', 600: '#4f46e5', 900: '#312e81' },
+                        dark: { 800: '#1e293b', 900: '#0f172a' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        
+        /* Glassmorphism Cards */
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+        }
+
+        /* Upload Zones */
+        .upload-zone { border: 2px dashed #cbd5e1; transition: all 0.3s ease; }
+        .upload-zone:hover { border-color: #6366f1; background-color: #eef2ff; transform: translateY(-2px); }
+        .upload-zone.active { border-color: #10b981; background-color: #ecfdf5; border-style: solid; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeIn 0.4s ease-out forwards; }
+        
+        .tab-btn.active { background-color: #eef2ff; color: #4f46e5; border-right: 3px solid #4f46e5; font-weight: 600; }
+        
+        /* Hide content */
+        .hidden-tab { display: none !important; }
+    </style>
+</head>
+
+<body class="text-slate-800 h-screen flex overflow-hidden selection:bg-brand-100 selection:text-brand-900" id="app-body">
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col z-20 shadow-sm relative shrink-0">
+        <div class="p-6 border-b border-slate-100">
+            <div class="flex items-center gap-3 mb-1">
+                <div class="bg-brand-500 text-white p-2.5 rounded-xl shadow-lg shadow-brand-500/30">
+                    <i class="ph ph-dna text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight text-slate-900 tracking-tight">Animaz</h1>
+                    <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Data Engine 5.1</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- NAVIGATION -->
+        <nav class="flex-1 py-6 px-4 space-y-1 overflow-y-auto">
+            <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Visões</p>
+            
+            <button onclick="App.switchTab('executiva')" id="nav-executiva" class="tab-btn active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
+                <i class="ph ph-presentation-chart text-lg"></i>
+                Visão Executiva
+            </button>
+            <button onclick="App.switchTab('vendas')" id="nav-vendas" class="tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
+                <i class="ph ph-trend-up text-lg"></i>
+                Análise de Vendas
+            </button>
+            <button onclick="App.switchTab('operacoes')" id="nav-operacoes" class="tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
+                <i class="ph ph-package text-lg"></i>
+                Estoque e Ruptura
+            </button>
+            <button onclick="App.switchTab('equipe')" id="nav-equipe" class="tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
+                <i class="ph ph-users-three text-lg"></i>
+                Performance de Equipe
+            </button>
+
+            <!-- FILTERS AREA -->
+            <div id="filters-container" class="mt-8 hidden animate-fade">
+                <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Filtros Globais</p>
+                <div class="px-3 space-y-4">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Vendedor</label>
+                        <select id="filter-vendedor" onchange="App.applyFilters()" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="Todos">Todos os Vendedores</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="px-3 mt-4">
+                    <button onclick="App.exportPDF()" class="w-full flex justify-center items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-2 px-4 rounded-lg transition-colors">
+                        <i class="ph ph-file-pdf text-base"></i> Exportar Relatório
+                    </button>
+                </div>
+            </div>
+        </nav>
+        
+        <div class="p-4 bg-slate-50 text-[10px] text-center text-slate-400 border-t border-slate-200">
+            Modo Offline • Nenhum dado sai da máquina
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto relative bg-[#f1f5f9]" id="main-content">
+        
+        <!-- HEADER (Upload Area) -->
+        <header id="upload-section" class="bg-white border-b border-slate-200 p-8 shadow-sm z-10 transition-all duration-500 shrink-0">
+            <div class="max-w-6xl mx-auto">
+                <div class="flex justify-between items-end mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Pipeline de Ingestão de Dados</h2>
+                        <p class="text-sm text-slate-500 mt-1">Carregue as 3 bases de dados para ativar o motor de Data Science.</p>
+                    </div>
+                    <div id="upload-status" class="hidden text-sm font-semibold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full animate-fade">
+                        <i class="ph ph-check-circle mr-1"></i> Motor Ativo
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="upload-zone rounded-xl p-5 flex flex-col items-center justify-center text-center bg-slate-50 relative overflow-hidden" id="card-vendas">
+                        <div class="absolute inset-0 bg-brand-500/5 hidden" id="overlay-vendas"></div>
+                        <i class="ph ph-chart-line-up text-3xl text-slate-400 mb-2"></i>
+                        <h3 class="font-bold text-slate-700 text-sm">Vendas Diárias</h3>
+                        <p class="text-[11px] text-slate-500 mb-3">Faturamento vs Meta</p>
+                        <input type="file" accept=".xlsx, .csv" class="block w-full text-[11px] text-slate-500 file:mr-4 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:text-[11px] file:font-semibold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100 cursor-pointer transition-all" onchange="App.processFile(event, 'vendas')">
+                    </div>
+
+                    <div class="upload-zone rounded-xl p-5 flex flex-col items-center justify-center text-center bg-slate-50 relative overflow-hidden" id="card-produtos">
+                        <div class="absolute inset-0 bg-amber-500/5 hidden" id="overlay-produtos"></div>
+                        <i class="ph ph-warning text-3xl text-slate-400 mb-2"></i>
+                        <h3 class="font-bold text-slate-700 text-sm">Produtos em Falta</h3>
+                        <p class="text-[11px] text-slate-500 mb-3">Ruptura de Estoque</p>
+                        <input type="file" accept=".xlsx, .csv" class="block w-full text-[11px] text-slate-500 file:mr-4 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:text-[11px] file:font-semibold file:bg-amber-50 file:text-amber-600 hover:file:bg-amber-100 cursor-pointer transition-all" onchange="App.processFile(event, 'produtos')">
+                    </div>
+
+                    <div class="upload-zone rounded-xl p-5 flex flex-col items-center justify-center text-center bg-slate-50 relative overflow-hidden" id="card-vbot">
+                        <div class="absolute inset-0 bg-emerald-500/5 hidden" id="overlay-vbot"></div>
+                        <i class="ph ph-robot text-3xl text-slate-400 mb-2"></i>
+                        <h3 class="font-bold text-slate-700 text-sm">Atendimentos VBot</h3>
+                        <p class="text-[11px] text-slate-500 mb-3">Funil e Vendedores</p>
+                        <input type="file" accept=".xlsx, .csv" class="block w-full text-[11px] text-slate-500 file:mr-4 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:text-[11px] file:font-semibold file:bg-emerald-50 file:text-emerald-600 hover:file:bg-emerald-100 cursor-pointer transition-all" onchange="App.processFile(event, 'vbot')">
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD CONTAINER -->
+        <div id="dashboard-container" class="max-w-[1600px] mx-auto w-full p-8 hidden opacity-0 transition-opacity duration-700 shrink-0" style="padding-bottom: 100px;">
+            
+            <!-- HEADER DA PÁGINA (Comporta o contexto do PDF) -->
+            <div class="mb-8 flex justify-between items-end border-b border-slate-200 pb-4">
+                <div>
+                    <h2 id="page-title" class="text-3xl font-black text-slate-800 tracking-tight">Visão Executiva</h2>
+                    <p id="page-subtitle" class="text-slate-500 text-sm mt-1">Resumo C-Level de Performance e Alertas Críticos</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Filtro Ativo</p>
+                    <p id="active-filter-label" class="text-sm font-semibold text-brand-600">Todos os Vendedores</p>
+                </div>
+            </div>
+
+            <!-- ============================================== -->
+            <!-- ABA 1: VISÃO EXECUTIVA -->
+            <!-- ============================================== -->
+            <div id="view-executiva" class="animate-fade">
+                <!-- Alertas Inteligentes (Injetados via JS) -->
+                <div id="alerts-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8"></div>
+
+                <!-- KPIs Primários -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <!-- Receita -->
+                    <div class="glass p-6 relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity transform group-hover:scale-110"><i class="ph ph-currency-dollar text-6xl text-emerald-500"></i></div>
+                        <h4 class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Receita Realizada</h4>
+                        <div id="kpi-rec" class="text-3xl font-black text-slate-800">R$ 0</div>
+                        <div class="mt-3 flex items-center gap-2">
+                            <span id="kpi-rec-pct" class="text-xs font-bold px-2 py-1 rounded bg-emerald-100 text-emerald-700">0% da Meta</span>
+                            <span class="text-xs text-slate-500">Meta: <span id="kpi-meta-tot">R$ 0</span></span>
+                        </div>
+                    </div>
+                    <!-- Conversão -->
+                    <div class="glass p-6 relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity transform group-hover:scale-110"><i class="ph ph-funnel text-6xl text-brand-500"></i></div>
+                        <h4 class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Conversão de Vendas</h4>
+                        <div id="kpi-conv" class="text-3xl font-black text-slate-800">0%</div>
+                        <div class="mt-3">
+                            <span id="kpi-conv-sub" class="text-xs font-medium text-slate-500">0 Ganhos / 0 Contatos</span>
+                        </div>
+                    </div>
+                    <!-- Ticket Médio -->
+                    <div class="glass p-6 relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity transform group-hover:scale-110"><i class="ph ph-receipt text-6xl text-blue-500"></i></div>
+                        <h4 class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Ticket Médio Estimado</h4>
+                        <div id="kpi-ticket" class="text-3xl font-black text-slate-800">R$ 0</div>
+                        <div class="mt-3">
+                            <span class="text-xs font-medium text-slate-500">Receita / Ganhos</span>
+                        </div>
+                    </div>
+                    <!-- Receita Perdida -->
+                    <div class="glass p-6 relative overflow-hidden group border-b-4 border-rose-500">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity transform group-hover:scale-110"><i class="ph ph-trend-down text-6xl text-rose-500"></i></div>
+                        <h4 class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1 text-rose-600">Lucro Cessante (Estoque)</h4>
+                        <div id="kpi-loss-brl" class="text-3xl font-black text-rose-600">R$ 0</div>
+                        <div class="mt-3">
+                            <span id="kpi-loss-sub" class="text-xs font-bold px-2 py-1 rounded bg-rose-100 text-rose-700">0 vendas perdidas por falta</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráficos Main Executiva -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="ph ph-chart-bar text-brand-500"></i> Trajetória de Faturamento vs Meta</h3>
+                        <div id="chart-exec-vendas" style="height: 350px;"></div>
+                    </div>
+                    <div class="glass p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="ph ph-chart-pie-slice text-amber-500"></i> Onde estamos perdendo dinheiro? (Motivos)</h3>
+                        <div id="chart-exec-motivos" style="height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================== -->
+            <!-- ABA 2: ANÁLISE DE VENDAS -->
+            <!-- ============================================== -->
+            <div id="view-vendas" class="hidden-tab animate-fade">
+                
+                <!-- NEW: Correlação por Horário -->
+                <div class="glass p-6 mb-6">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2"><i class="ph ph-clock text-blue-500 text-lg"></i> Correlação: Volume vs Conversão por Horário (Intra-day)</h3>
+                    <p class="text-xs text-slate-500 mb-4">Análise para descobrir horários de pico e gargalos de conversão ao longo do dia.</p>
+                    <div id="chart-vendas-horas" style="height: 350px;"></div>
+                </div>
+
+                <div class="glass p-6 mb-6">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2"><i class="ph ph-trend-up text-brand-500 text-lg"></i> Forecast: Modelo Preditivo de Demanda (7 Dias)</h3>
+                    <p class="text-xs text-slate-500 mb-4">Utiliza regressão linear sobre a série histórica de atendimentos para projetar o volume futuro, com margem de segurança de 20%.</p>
+                    <div id="chart-vendas-forecast" style="height: 400px;"></div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="glass p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4">Funil de Conversão (Status Geral)</h3>
+                        <div id="chart-vendas-funil" style="height: 300px;"></div>
+                    </div>
+                    <div class="glass p-6 flex flex-col justify-center items-center text-center">
+                        <i class="ph ph-lightbulb text-5xl text-amber-400 mb-4"></i>
+                        <h3 class="text-lg font-bold text-slate-800">Insight Científico</h3>
+                        <p id="insight-vendas-text" class="text-sm text-slate-600 mt-2 max-w-md"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================== -->
+            <!-- ABA 3: OPERAÇÕES E ESTOQUE -->
+            <!-- ============================================== -->
+            <div id="view-operacoes" class="hidden-tab animate-fade">
+                <!-- Alerta Pareto -->
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-6 flex items-start gap-4">
+                    <div class="bg-amber-100 p-2 rounded-lg text-amber-600 mt-1"><i class="ph ph-warning-circle text-2xl"></i></div>
+                    <div>
+                        <h4 class="font-bold text-amber-800">Princípio de Pareto Expandido (Top 20)</h4>
+                        <p class="text-sm text-amber-700 mt-1">Visão aprofundada dos produtos que estão corroendo o funil de vendas. Acione compras imediatamente para esses SKUs.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="glass p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4">Top 20 Produtos Indisponíveis (Oportunidade Perdida)</h3>
+                        <div id="chart-op-produtos" style="height: 600px;"></div>
+                    </div>
+                    <div class="glass p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4">Top Marcas em Ruptura Crítica</h3>
+                        <div id="chart-op-marcas" style="height: 600px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================== -->
+            <!-- ABA 4: EQUIPE -->
+            <!-- ============================================== -->
+            <div id="view-equipe" class="hidden-tab animate-fade">
+                
+                <!-- NEW: Geração de Receita vs Média -->
+                <div class="glass p-6 mb-6">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2"><i class="ph ph-currency-circle-dollar text-emerald-500 text-lg"></i> Geração de Receita (Estimada) vs Média da Equipe</h3>
+                    <p class="text-xs text-slate-500 mb-4">Projeção de Reais (R$) gerados por cada vendedor (calculado via Ticket Médio) contra a linha de meta/média da equipe.</p>
+                    <div id="chart-equipe-receita" style="height: 350px;"></div>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <div class="glass p-0 xl:col-span-2 overflow-hidden flex flex-col">
+                        <div class="p-6 border-b border-slate-100 bg-white">
+                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2"><i class="ph ph-trophy text-amber-500 text-lg"></i> Leaderboard: Data Science Score</h3>
+                            <p class="text-xs text-slate-500 mt-1">Ranking Ponderado: 50% Conversão, 30% Higiene de Tags (CRM), 20% Volume.</p>
+                        </div>
+                        <div class="overflow-x-auto flex-1 bg-white p-6 pt-0">
+                            <table class="w-full text-left text-sm text-slate-600 mt-4">
+                                <thead class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-400">
+                                    <tr>
+                                        <th class="py-3 px-2 font-bold text-center">Pos</th>
+                                        <th class="py-3 px-2 font-bold">Vendedor</th>
+                                        <th class="py-3 px-2 font-bold text-center">Contatos</th>
+                                        <th class="py-3 px-2 font-bold text-center">Ganhos</th>
+                                        <th class="py-3 px-2 font-bold text-center">Taxa Conv.</th>
+                                        <th class="py-3 px-2 font-bold text-center">Qualidade Dados</th>
+                                        <th class="py-3 px-2 font-bold text-right">Score Final</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-ranking" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="glass p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4">Radar de Competências (Top 3)</h3>
+                        <div id="chart-equipe-radar" style="height: 400px;"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- /Dashboard Container -->
+    </main>
+
+    <!-- CORE LOGIC -->
+    <script>
+        // Utilities para formatar moeda
+        const fmtMoney = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(val);
+        const extrairReais = (val) => {
+            if (!val) return 0;
+            if (typeof val === 'number') return val;
+            return parseFloat(val.toString().replace(/R\$\s?/g, '').replace(/\./g, '').replace(',', '.').trim()) || 0;
+        };
+
+        const App = {
+            raw: { vendas: null, produtos: null, vbot: null },
+            state: { activeTab: 'executiva', filterVendedor: 'Todos' },
+            computed: {}, // Guarda resultados pós-filtro
+
+            // ==========================================
+            // 1. INGESTÃO DE ARQUIVOS
+            // ==========================================
+            processFile(event, type) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    this.raw[type] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+
+                    // Visual feedback
+                    const card = document.getElementById(`card-${type}`);
+                    card.classList.add('active');
+                    document.getElementById(`overlay-${type}`).classList.remove('hidden');
+
+                    this.checkReady();
+                };
+                reader.readAsArrayBuffer(file);
+            },
+
+            checkReady() {
+                if (this.raw.vendas && this.raw.produtos && this.raw.vbot) {
+                    document.getElementById('upload-status').classList.remove('hidden');
+                    
+                    // Colapsa header de upload
+                    const header = document.getElementById('upload-section');
+                    header.classList.add('h-24', 'overflow-hidden');
+                    header.innerHTML = `<div class="max-w-6xl mx-auto flex items-center justify-between h-full px-8"><div class="flex items-center gap-3"><i class="ph ph-check-circle text-emerald-500 text-2xl"></i><span class="font-bold text-slate-800">Dados Carregados com Sucesso</span></div><button onclick="location.reload()" class="text-xs font-bold text-slate-500 hover:text-slate-800">Reiniciar</button></div>`;
+                    
+                    // Mostra dashboard e filtros
+                    document.getElementById('dashboard-container').classList.remove('hidden');
+                    setTimeout(() => document.getElementById('dashboard-container').classList.remove('opacity-0'), 100);
+                    document.getElementById('filters-container').classList.remove('hidden');
+
+                    this.initEngine();
+                }
+            },
+
+            // ==========================================
+            // 2. MOTOR DE DADOS (DATA SCIENCE ENGINE)
+            // ==========================================
+            initEngine() {
+                this.populateFilters();
+                this.applyFilters(); // Roda motor primeira vez
+            },
+
+            populateFilters() {
+                // Extrai vendedores únicos do VBot
+                let vends = new Set();
+                for (let i = 1; i < this.raw.vbot.length; i++) {
+                    let row = this.raw.vbot[i];
+                    if(!row || row.length < 10) continue;
+                    let nome = row[6];
+                    if (nome) vends.add(nome.toString().split(' ')[0].toUpperCase());
+                }
+                const select = document.getElementById('filter-vendedor');
+                vends.forEach(v => {
+                    if (v !== 'INDEFINIDO' && v.trim() !== '') {
+                        let opt = document.createElement('option');
+                        opt.value = v;
+                        opt.text = v.charAt(0) + v.slice(1).toLowerCase();
+                        select.appendChild(opt);
+                    }
+                });
+            },
+
+            applyFilters() {
+                this.state.filterVendedor = document.getElementById('filter-vendedor').value;
+                document.getElementById('active-filter-label').innerText = this.state.filterVendedor === 'Todos' ? 'Todos os Vendedores' : this.state.filterVendedor;
+                this.computeData();
+                this.renderUI();
+            },
+
+            computeData() {
+                // Zera computed
+                let c = {
+                    receita: 0, metaTot: 0, dias: [], realY: [], metaY: [],
+                    totalAt: 0, ganhos: 0, perdidos: 0, semClass: 0,
+                    atendentes: {}, motivos: {}, serieTemporal: {}, horas: {},
+                    marcas: {}, prods: {}, totalFalta: 0, perdasPorFalta: 0
+                };
+                const vFilter = this.state.filterVendedor.toUpperCase();
+
+                // --- 2.1 Processa Vendas ---
+                for (let i = 1; i < this.raw.vendas.length; i++) {
+                    let row = this.raw.vendas[i];
+                    if (!row || row.length < 7) continue;
+                    let dia = parseInt(row[0]);
+                    if (isNaN(dia)) continue;
+                    let realizado = extrairReais(row[6]);
+                    let meta = extrairReais(row[5]);
+                    
+                    if (realizado > 0 || meta > 0) {
+                        c.receita += realizado;
+                        c.metaTot = Math.max(c.metaTot, meta);
+                        c.dias.push(dia);
+                        c.realY.push(realizado);
+                        c.metaY.push(meta);
+                    }
+                }
+
+                // --- 2.2 Processa VBot (Filtro Aplicado e Extração de Hora) ---
+                for (let i = 1; i < this.raw.vbot.length; i++) {
+                    let row = this.raw.vbot[i];
+                    if (!row || row.length < 10) continue;
+                    
+                    let nomeRaw = row[6] ? row[6].toString().split(' ')[0].toUpperCase() : "INDEFINIDO";
+                    if (vFilter !== 'TODOS' && nomeRaw !== vFilter) continue;
+
+                    let atendente = nomeRaw.charAt(0) + nomeRaw.slice(1).toLowerCase();
+                    let classif = row[18] ? row[18].toString().trim() : "";
+                    let motivo = row[19] ? row[19].toString().trim() : "";
+                    
+                    let dataCriacaoRaw = row[10] ? row[10].toString() : "";
+                    let dataCriacao = dataCriacaoRaw.split(' ')[0] || "1/1/2026";
+                    
+                    // Extrai a Hora para Correlação
+                    let horaStr = dataCriacaoRaw.split(' ')[1];
+                    let horaNum = horaStr ? parseInt(horaStr.split(':')[0]) : null;
+
+                    c.totalAt++;
+                    if (!c.atendentes[atendente]) c.atendentes[atendente] = { total: 0, ganhos: 0, semClass: 0 };
+                    c.atendentes[atendente].total++;
+                    c.serieTemporal[dataCriacao] = (c.serieTemporal[dataCriacao] || 0) + 1;
+
+                    // Agrupamento por Hora
+                    if (horaNum !== null && !isNaN(horaNum)) {
+                        if (!c.horas[horaNum]) c.horas[horaNum] = { total: 0, ganhos: 0, perdidos: 0 };
+                        c.horas[horaNum].total++;
+                    }
+
+                    if (classif === 'Ganho') { 
+                        c.ganhos++; 
+                        c.atendentes[atendente].ganhos++;
+                        if (horaNum !== null && !isNaN(horaNum)) c.horas[horaNum].ganhos++;
+                    } else if (classif === 'Perdido') {
+                        c.perdidos++;
+                        if (horaNum !== null && !isNaN(horaNum)) c.horas[horaNum].perdidos++;
+                        if (motivo) {
+                            c.motivos[motivo] = (c.motivos[motivo] || 0) + 1;
+                            if (motivo.toLowerCase().includes('falta') || motivo.toLowerCase().includes('não tem')) {
+                                c.perdasPorFalta++;
+                            }
+                        }
+                    } else { 
+                        c.semClass++; 
+                        c.atendentes[atendente].semClass++; 
+                    }
+                }
+
+                // --- 2.3 Processa Produtos em Falta ---
+                for (let i = 1; i < this.raw.produtos.length; i++) {
+                    let row = this.raw.produtos[i];
+                    if (!row || row.length < 4) continue;
+                    c.totalFalta++;
+                    let prod = row[3] ? row[3].toString().trim().toUpperCase() : "";
+                    let marca = row[4] ? row[4].toString().trim().toUpperCase() : "";
+
+                    if (prod && prod !== 'NAN') c.prods[prod] = (c.prods[prod] || 0) + 1;
+                    if (marca && marca !== 'QUALQUER') c.marcas[marca] = (c.marcas[marca] || 0) + 1;
+                }
+
+                // --- 2.4 Cálculos Derivados Avançados ---
+                c.ticketMedio = c.ganhos > 0 ? (c.receita / c.ganhos) : 0;
+                c.receitaPerdidaEstoque = c.perdasPorFalta * c.ticketMedio;
+                c.pctMeta = c.metaTot > 0 ? (c.receita / (c.metaTot * c.dias.length)) * 100 : 0;
+                c.txConv = c.totalAt > 0 ? (c.ganhos / c.totalAt) * 100 : 0;
+
+                this.computed = c;
+            },
+
+            // ==========================================
+            // 3. RENDERIZAÇÃO DE UI E GRÁFICOS
+            // ==========================================
+            renderUI() {
+                this.renderKPIs();
+                this.renderAlerts();
+                this.renderChartsExecutiva();
+                this.renderChartsVendas();
+                this.renderChartsOperacoes();
+                this.renderEquipe();
+            },
+
+            renderKPIs() {
+                const c = this.computed;
+                document.getElementById('kpi-rec').innerText = fmtMoney(c.receita);
+                document.getElementById('kpi-meta-tot').innerText = fmtMoney(c.metaTot * c.dias.length);
+                document.getElementById('kpi-rec-pct').innerText = `${c.pctMeta.toFixed(1)}% da Meta`;
+                
+                document.getElementById('kpi-conv').innerText = `${c.txConv.toFixed(1)}%`;
+                document.getElementById('kpi-conv-sub').innerText = `${c.ganhos} Ganhos / ${c.totalAt} Contatos`;
+
+                document.getElementById('kpi-ticket').innerText = fmtMoney(c.ticketMedio);
+                
+                document.getElementById('kpi-loss-brl').innerText = fmtMoney(c.receitaPerdidaEstoque);
+                document.getElementById('kpi-loss-sub').innerText = `${c.perdasPorFalta} vendas perdidas p/ falta`;
+            },
+
+            renderAlerts() {
+                const c = this.computed;
+                let html = '';
+
+                // Alerta Financeiro
+                if (c.pctMeta < 90) {
+                    html += `<div class="bg-amber-50 border border-amber-200 p-4 rounded-xl flex items-start gap-3">
+                                <i class="ph ph-warning text-3xl text-amber-500"></i>
+                                <div><h4 class="font-bold text-amber-800">Risco no Faturamento</h4><p class="text-xs text-amber-700 mt-1">Operando a ${c.pctMeta.toFixed(1)}% do ritmo esperado. Ação comercial necessária.</p></div>
+                             </div>`;
+                } else {
+                    html += `<div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex items-start gap-3">
+                                <i class="ph ph-rocket text-3xl text-emerald-500"></i>
+                                <div><h4 class="font-bold text-emerald-800">Performance Saudável</h4><p class="text-xs text-emerald-700 mt-1">Ritmo de atingimento de meta satisfatório (${c.pctMeta.toFixed(1)}%).</p></div>
+                             </div>`;
+                }
+
+                // Alerta Ruptura Crítica
+                let topMotivo = Object.keys(c.motivos).reduce((a, b) => c.motivos[a] > c.motivos[b] ? a : b, "");
+                if (topMotivo && (topMotivo.toLowerCase().includes("falta") || topMotivo.toLowerCase().includes("não tem"))) {
+                    html += `<div class="bg-rose-50 border border-rose-200 p-4 rounded-xl flex items-start gap-3">
+                                <i class="ph ph-siren text-3xl text-rose-500"></i>
+                                <div><h4 class="font-bold text-rose-800">Alerta de Ruptura (Causa Raiz)</h4><p class="text-xs text-rose-700 mt-1">O principal motivo de perda é de estoque ("${topMotivo}"). Potencial lucro cessante alto.</p></div>
+                             </div>`;
+                }
+                document.getElementById('alerts-container').innerHTML = html;
+            },
+
+            // --- GRÁFICOS ---
+            renderChartsExecutiva() {
+                const c = this.computed;
+                const layPadrao = { margin: { t: 10, b: 30, l: 40, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter', color: '#475569' } };
+                
+                // Chart Vendas
+                Plotly.newPlot('chart-exec-vendas', [
+                    { x: c.dias, y: c.realY, type: 'bar', name: 'Faturamento', marker: { color: '#6366f1', borderRadius: 4 } },
+                    { x: c.dias, y: c.metaY, type: 'scatter', mode: 'lines', name: 'Meta Diária', line: { color: '#10b981', dash: 'dash', width: 2 } }
+                ], { ...layPadrao, legend: { orientation: 'h', y: -0.2 } });
+
+                // Chart Motivos (Donut)
+                let mKeys = Object.keys(c.motivos).sort((a, b) => c.motivos[b] - c.motivos[a]).slice(0, 5);
+                let mVals = mKeys.map(k => c.motivos[k]);
+                Plotly.newPlot('chart-exec-motivos', [{
+                    labels: mKeys, values: mVals, type: 'pie', hole: .5, marker: { colors: ['#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#64748b'] },
+                    textinfo: 'percent'
+                }], { margin: { t: 10, b: 10, l: 10, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' }, showlegend: true, legend: { x: 1, y: 0.5 } });
+            },
+
+            renderChartsVendas() {
+                const c = this.computed;
+                
+                // 1. Chart Intra-Day Correlação (NEW)
+                let hKeys = Object.keys(c.horas).map(h => parseInt(h)).sort((a,b)=>a-b);
+                let hTot = hKeys.map(h => c.horas[h].total);
+                let hConv = hKeys.map(h => (c.horas[h].ganhos / (c.horas[h].total || 1)) * 100);
+                
+                Plotly.newPlot('chart-vendas-horas', [
+                    { x: hKeys.map(h => h+'h'), y: hTot, type: 'bar', name: 'Volume Contatos', marker: { color: '#cbd5e1' } },
+                    { x: hKeys.map(h => h+'h'), y: hConv, type: 'scatter', mode: 'lines+markers', name: 'Conversão (%)', yaxis: 'y2', line: { color: '#3b82f6', width: 3 }, marker: {size: 8} }
+                ], { 
+                    margin: { t: 10, b: 30, l: 40, r: 40 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' },
+                    yaxis: { title: 'Volume' }, yaxis2: { title: 'Taxa de Conversão %', overlaying: 'y', side: 'right', range: [0, Math.max(100, ...hConv)*1.1] },
+                    legend: { orientation: 'h', y: -0.2 }, hovermode: 'x unified'
+                });
+
+                // 2. Forecast Preditivo
+                let datas = Object.keys(c.serieTemporal).sort();
+                let yVals = datas.map(d => c.serieTemporal[d]);
+                let xVals = Array.from({ length: yVals.length }, (_, i) => i + 1);
+                let n = xVals.length;
+
+                if (n > 1) {
+                    let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+                    for (let i = 0; i < n; i++) { sumX += xVals[i]; sumY += yVals[i]; sumXY += xVals[i] * yVals[i]; sumXX += xVals[i] * xVals[i]; }
+                    let slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+                    let intercept = (sumY - slope * sumX) / n;
+
+                    let futX = Array.from({ length: 7 }, (_, i) => n + i + 1);
+                    let futY = futX.map(x => Math.max(0, slope * x + intercept));
+                    
+                    Plotly.newPlot('chart-vendas-forecast', [
+                        { x: xVals, y: yVals, mode: 'markers+lines', name: 'Real (Volume Atendimentos)', marker: { color: '#0f172a', size: 6 } },
+                        { x: futX, y: futY, mode: 'lines+markers', name: 'Projeção (7 Dias)', marker: { symbol: 'diamond', size: 8 }, line: { color: '#6366f1', width: 3 } },
+                        { x: futX.concat(futX.slice().reverse()), y: futY.map(y => y * 1.2).concat(futY.map(y => y * 0.8).reverse()), fill: 'toself', fillcolor: 'rgba(99, 102, 241, 0.1)', line: { color: 'transparent' }, name: 'Margem (±20%)' }
+                    ], { margin: { t: 10, b: 30, l: 30, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' }, legend: { orientation: 'h', y: -0.2 } });
+                }
+
+                // 3. Funil 
+                Plotly.newPlot('chart-vendas-funil', [
+                    { y: ['Contatos Totais', 'Atend. Classificados', 'Ganhos'], x: [c.totalAt, c.totalAt - c.semClass, c.ganhos], type: 'bar', orientation: 'h', marker: { color: ['#94a3b8', '#3b82f6', '#10b981'] } }
+                ], { margin: { t: 10, b: 30, l: 150, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' } });
+
+                // 4. Data Science Insight Generator
+                let msg = "";
+                
+                // Peak loss hour insight
+                let maxLossHour = -1, maxLoss = 0;
+                for(let h in c.horas) { if(c.horas[h].perdidos > maxLoss) { maxLoss = c.horas[h].perdidos; maxLossHour = h; } }
+                
+                if (maxLossHour !== -1 && maxLoss > 0) {
+                    msg += `🕰️ O horário de pico crítico é às <b>${maxLossHour}h</b>, concentrando o maior número de perdas.<br>`;
+                }
+
+                if (c.txConv > 30) {
+                    msg += "✅ A taxa de conversão geral está em patamar de excelência (acima de 30%).<br>";
+                } else {
+                    msg += "⚠️ Taxa de conversão aponta gargalo severo na argumentação ou estoque.<br>";
+                }
+                
+                if(c.semClass > c.totalAt * 0.2) msg += "<span class='text-rose-500 font-bold'>🚨 Qualidade de CRM: Mais de 20% do funil é 'Lixo' (sem classificação).</span>";
+                document.getElementById('insight-vendas-text').innerHTML = msg;
+            },
+
+            renderChartsOperacoes() {
+                const c = this.computed;
+                // Alterado de Top 8 para Top 20 conforme pedido
+                let topMarcas = Object.entries(c.marcas).sort((a, b) => b[1] - a[1]).slice(0, 20);
+                let topProds = Object.entries(c.prods).sort((a, b) => b[1] - a[1]).slice(0, 20);
+                const layH = { margin: { t: 10, b: 30, l: 150, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' } };
+
+                Plotly.newPlot('chart-op-marcas', [{ x: topMarcas.map(x => x[1]).reverse(), y: topMarcas.map(x => x[0]).reverse(), type: 'bar', orientation: 'h', marker: { color: '#f59e0b' } }], layH);
+                // Aumentar a margem esquerda para caber os nomes longos dos produtos
+                Plotly.newPlot('chart-op-produtos', [{ x: topProds.map(x => x[1]).reverse(), y: topProds.map(x => x[0]).reverse(), type: 'bar', orientation: 'h', marker: { color: '#ef4444' } }], { ...layH, margin: { t: 10, b: 30, l: 250, r: 10 } });
+            },
+
+            renderEquipe() {
+                const c = this.computed;
+                let ranking = [];
+                let maxTot = Math.max(...Object.values(c.atendentes).map(a => a.total));
+
+                for (const [nome, s] of Object.entries(c.atendentes)) {
+                    if (nome.toUpperCase() === "INDEFINIDO" || s.total < 2) continue;
+                    let txConv = s.ganhos / s.total;
+                    let txClass = (s.total - s.semClass) / s.total;
+                    let volNorm = s.total / (maxTot || 1);
+                    // Score 50/30/20
+                    let score = (txConv * 0.50 + txClass * 0.30 + volNorm * 0.20) * 100;
+                    ranking.push({ nome, total: s.total, ganhos: s.ganhos, txConv, txClass, score });
+                }
+                ranking.sort((a, b) => b.score - a.score);
+
+                // --- 1. Gráfico de Receita vs Média (NEW) ---
+                if (ranking.length > 0) {
+                    let vNomes = ranking.map(r => r.nome);
+                    let vReceita = ranking.map(r => r.ganhos * c.ticketMedio);
+                    let mediaReceita = vReceita.reduce((a,b)=>a+b, 0) / vReceita.length;
+                    
+                    Plotly.newPlot('chart-equipe-receita', [
+                        { x: vNomes, y: vReceita, type: 'bar', name: 'Receita Gerada (Est.)', marker: { color: '#10b981', borderRadius: 4 } },
+                        { x: vNomes, y: Array(vNomes.length).fill(mediaReceita), type: 'scatter', mode: 'lines', name: 'Média da Equipe', line: { color: '#ef4444', dash: 'dash', width: 2 } }
+                    ], { margin: { t: 10, b: 50, l: 60, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' }, legend: { orientation: 'h', y: -0.3 } });
+                }
+
+                // --- 2. Tabela ---
+                let htmlTabela = '';
+                let radarData = [];
+                ranking.forEach((r, i) => {
+                    htmlTabela += `
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="py-3 px-2 text-center font-bold text-slate-400">#${i + 1}</td>
+                            <td class="py-3 px-2 font-bold text-slate-800">${r.nome}</td>
+                            <td class="py-3 px-2 text-center text-slate-500">${r.total}</td>
+                            <td class="py-3 px-2 text-center text-slate-500">${r.ganhos}</td>
+                            <td class="py-3 px-2 text-center font-bold ${(r.txConv*100)>=30?'text-emerald-600':'text-rose-500'}">${(r.txConv * 100).toFixed(1)}%</td>
+                            <td class="py-3 px-2 text-center text-slate-500">${(r.txClass * 100).toFixed(0)}%</td>
+                            <td class="py-3 px-2 text-right"><span class="bg-indigo-100 text-indigo-700 font-black px-2 py-1 rounded">${r.score.toFixed(1)}</span></td>
+                        </tr>`;
+
+                    if (i < 3) radarData.push({
+                        type: 'scatterpolar',
+                        r: [r.txConv * 100, r.txClass * 100, (r.total / maxTot) * 100, r.score, r.txConv * 100],
+                        theta: ['Conversão', 'Tags Corretas', 'Volume', 'Score Final', 'Conversão'],
+                        fill: 'toself', name: r.nome
+                    });
+                });
+                document.getElementById('table-ranking').innerHTML = htmlTabela;
+
+                // --- 3. Radar Chart ---
+                Plotly.newPlot('chart-equipe-radar', radarData, { 
+                    polar: { radialaxis: { visible: true, range: [0, 100] } }, 
+                    margin: { t: 30, b: 30, l: 40, r: 40 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' },
+                    showlegend: true, legend: { orientation: 'h', y: -0.2 } 
+                });
+            },
+
+            // ==========================================
+            // 4. NAVEGAÇÃO E EXPORTAÇÃO
+            // ==========================================
+            switchTab(tabId) {
+                // UI de Botões
+                document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+                document.getElementById(`nav-${tabId}`).classList.add('active');
+                
+                // Titulos
+                const titles = {
+                    'executiva': ['Visão Executiva', 'Resumo C-Level de Performance e Alertas Críticos'],
+                    'vendas': ['Análise de Vendas', 'Funil, Conversão e Modelo Preditivo'],
+                    'operacoes': ['Operações e Ruptura', 'Análise de Pareto para Oportunidades de Estoque'],
+                    'equipe': ['Performance da Equipe', 'Data Science Score e Ranking de Atendentes']
+                };
+                document.getElementById('page-title').innerText = titles[tabId][0];
+                document.getElementById('page-subtitle').innerText = titles[tabId][1];
+
+                // Conteúdo
+                ['executiva', 'vendas', 'operacoes', 'equipe'].forEach(t => {
+                    document.getElementById(`view-${t}`).classList.add('hidden-tab');
+                });
+                document.getElementById(`view-${tabId}`).classList.remove('hidden-tab');
+                
+                // Re-render plotly charts due to display:none issue
+                window.dispatchEvent(new Event('resize'));
+            },
+
+            exportPDF() {
+                const element = document.getElementById('main-content');
+                const bodyEl = document.getElementById('app-body');
+                
+                // Fix Cut-off: Remove hard height bounds temporarily
+                bodyEl.classList.remove('h-screen', 'overflow-hidden');
+                element.classList.remove('h-screen', 'overflow-y-auto');
+                
+                const opt = {
+                    margin: 0.2,
+                    filename: `Report_Animaz_${new Date().toISOString().split('T')[0]}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, scrollY: 0, windowHeight: element.scrollHeight },
+                    jsPDF: { unit: 'in', format: 'letter', orientation: 'landscape' }
+                };
+                
+                // Hide header temporarily for cleaner PDF
+                const hdr = document.getElementById('upload-section');
+                hdr.style.display = 'none';
+                
+                html2pdf().set(opt).from(element).save().then(() => {
+                    // Restore original classes
+                    hdr.style.display = 'block';
+                    bodyEl.classList.add('h-screen', 'overflow-hidden');
+                    element.classList.add('h-screen', 'overflow-y-auto');
+                });
+            }
+        };
+    </script>
+</body>
+
+</html>
