@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="scroll-smooth">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Animaz Pet Center | Data Science Dashboard v5.1</title>
+    <title>Animaz Pet Center | Data Science Report</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
@@ -50,14 +50,21 @@
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-        /* Animations */
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fade { animation: fadeIn 0.4s ease-out forwards; }
         
         .tab-btn.active { background-color: #eef2ff; color: #4f46e5; border-right: 3px solid #4f46e5; font-weight: 600; }
         
-        /* Hide content */
-        .hidden-tab { display: none !important; }
+        /* Text Explanations (Data Science) */
+        .ds-insight-box {
+            background: #f8fafc;
+            border-left: 4px solid #6366f1;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.875rem;
+            color: #475569;
+        }
     </style>
 </head>
 
@@ -72,30 +79,26 @@
                 </div>
                 <div>
                     <h1 class="font-bold text-lg leading-tight text-slate-900 tracking-tight">Animaz</h1>
-                    <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Data Engine 5.1</span>
+                    <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Data Engine 5.2</span>
                 </div>
             </div>
         </div>
 
-        <!-- NAVIGATION -->
+        <!-- NAVIGATION (Now acts as anchor links) -->
         <nav class="flex-1 py-6 px-4 space-y-1 overflow-y-auto">
-            <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Visões</p>
+            <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Índice do Relatório</p>
             
-            <button onclick="App.switchTab('executiva')" id="nav-executiva" class="tab-btn active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
-                <i class="ph ph-presentation-chart text-lg"></i>
-                Visão Executiva
+            <button onclick="document.getElementById('view-executiva').scrollIntoView({behavior:'smooth'})" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
+                <i class="ph ph-presentation-chart text-lg"></i> Visão Executiva
             </button>
-            <button onclick="App.switchTab('vendas')" id="nav-vendas" class="tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
-                <i class="ph ph-trend-up text-lg"></i>
-                Análise de Vendas
+            <button onclick="document.getElementById('view-vendas').scrollIntoView({behavior:'smooth'})" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
+                <i class="ph ph-trend-up text-lg"></i> Análise de Vendas (Intra-day)
             </button>
-            <button onclick="App.switchTab('operacoes')" id="nav-operacoes" class="tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
-                <i class="ph ph-package text-lg"></i>
-                Estoque e Ruptura
+            <button onclick="document.getElementById('view-operacoes').scrollIntoView({behavior:'smooth'})" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
+                <i class="ph ph-package text-lg"></i> Estoque e Ruptura (Top 20)
             </button>
-            <button onclick="App.switchTab('equipe')" id="nav-equipe" class="tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
-                <i class="ph ph-users-three text-lg"></i>
-                Performance de Equipe
+            <button onclick="document.getElementById('view-equipe').scrollIntoView({behavior:'smooth'})" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors text-left">
+                <i class="ph ph-users-three text-lg"></i> Performance (Vendedores vs Meta)
             </button>
 
             <!-- FILTERS AREA -->
@@ -110,8 +113,8 @@
                     </div>
                 </div>
                 <div class="px-3 mt-4">
-                    <button onclick="App.exportPDF()" class="w-full flex justify-center items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-2 px-4 rounded-lg transition-colors">
-                        <i class="ph ph-file-pdf text-base"></i> Exportar Relatório
+                    <button onclick="App.exportPDF()" class="w-full flex justify-center items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-2 px-4 rounded-lg transition-colors shadow-lg">
+                        <i class="ph ph-file-pdf text-base"></i> Exportar Tudo p/ PDF
                     </button>
                 </div>
             </div>
@@ -122,7 +125,7 @@
         </div>
     </aside>
 
-    <!-- MAIN CONTENT -->
+    <!-- MAIN CONTENT (SCROLLING REPORT) -->
     <main class="flex-1 flex flex-col h-screen overflow-y-auto relative bg-[#f1f5f9]" id="main-content">
         
         <!-- HEADER (Upload Area) -->
@@ -131,10 +134,10 @@
                 <div class="flex justify-between items-end mb-6">
                     <div>
                         <h2 class="text-xl font-bold text-slate-800">Pipeline de Ingestão de Dados</h2>
-                        <p class="text-sm text-slate-500 mt-1">Carregue as 3 bases de dados para ativar o motor de Data Science.</p>
+                        <p class="text-sm text-slate-500 mt-1">Carregue as 3 bases de dados para ativar o Relatório Analítico completo.</p>
                     </div>
                     <div id="upload-status" class="hidden text-sm font-semibold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full animate-fade">
-                        <i class="ph ph-check-circle mr-1"></i> Motor Ativo
+                        <i class="ph ph-check-circle mr-1"></i> Dados Integrados
                     </div>
                 </div>
 
@@ -166,30 +169,34 @@
             </div>
         </header>
 
-        <!-- DASHBOARD CONTAINER -->
-        <div id="dashboard-container" class="max-w-[1600px] mx-auto w-full p-8 hidden opacity-0 transition-opacity duration-700 shrink-0" style="padding-bottom: 100px;">
+        <!-- DASHBOARD CONTAINER (Single Page Report) -->
+        <div id="dashboard-container" class="max-w-[1400px] mx-auto w-full p-8 hidden opacity-0 transition-opacity duration-700 shrink-0 space-y-16" style="padding-bottom: 100px;">
             
-            <!-- HEADER DA PÁGINA (Comporta o contexto do PDF) -->
-            <div class="mb-8 flex justify-between items-end border-b border-slate-200 pb-4">
+            <div class="border-b border-slate-300 pb-4 flex justify-between items-end">
                 <div>
-                    <h2 id="page-title" class="text-3xl font-black text-slate-800 tracking-tight">Visão Executiva</h2>
-                    <p id="page-subtitle" class="text-slate-500 text-sm mt-1">Resumo C-Level de Performance e Alertas Críticos</p>
+                    <h1 class="text-4xl font-black text-slate-800 tracking-tight">Relatório de Inteligência</h1>
+                    <p class="text-slate-500 text-base mt-2">Visão integrada das operações de Vendas, Estoque e Equipe. Role a página para ver todas as análises explicativas.</p>
                 </div>
                 <div class="text-right">
-                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Filtro Ativo</p>
-                    <p id="active-filter-label" class="text-sm font-semibold text-brand-600">Todos os Vendedores</p>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Filtro Atual de Contexto</p>
+                    <p id="active-filter-label" class="text-lg font-bold text-brand-600 bg-brand-50 px-3 py-1 rounded inline-block mt-1">Todos os Vendedores</p>
                 </div>
             </div>
 
             <!-- ============================================== -->
-            <!-- ABA 1: VISÃO EXECUTIVA -->
+            <!-- SESSÃO 1: VISÃO EXECUTIVA -->
             <!-- ============================================== -->
-            <div id="view-executiva" class="animate-fade">
-                <!-- Alertas Inteligentes (Injetados via JS) -->
-                <div id="alerts-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8"></div>
+            <section id="view-executiva" class="animate-fade scroll-mt-8">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4 border-l-4 border-slate-800 pl-3">1. Resumo Executivo (C-Level)</h2>
+                <div class="ds-insight-box">
+                    <strong>Objetivo:</strong> Fornecer uma visão macro imediata do atingimento das metas e dos principais entraves (Alertas) que estão minando a receita diária.
+                </div>
+
+                <!-- Alertas Inteligentes -->
+                <div id="alerts-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
 
                 <!-- KPIs Primários -->
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
                     <!-- Receita -->
                     <div class="glass p-6 relative overflow-hidden group">
                         <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity transform group-hover:scale-110"><i class="ph ph-currency-dollar text-6xl text-emerald-500"></i></div>
@@ -215,7 +222,7 @@
                         <h4 class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Ticket Médio Estimado</h4>
                         <div id="kpi-ticket" class="text-3xl font-black text-slate-800">R$ 0</div>
                         <div class="mt-3">
-                            <span class="text-xs font-medium text-slate-500">Receita / Ganhos</span>
+                            <span class="text-xs font-medium text-slate-500">Baseado no mix atual</span>
                         </div>
                     </div>
                     <!-- Receita Perdida -->
@@ -229,92 +236,88 @@
                     </div>
                 </div>
 
-                <!-- Gráficos Main Executiva -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass p-6">
-                        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="ph ph-chart-bar text-brand-500"></i> Trajetória de Faturamento vs Meta</h3>
+                        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="ph ph-chart-bar text-brand-500"></i> Trajetória de Faturamento vs Meta Diária</h3>
                         <div id="chart-exec-vendas" style="height: 350px;"></div>
                     </div>
                     <div class="glass p-6">
-                        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="ph ph-chart-pie-slice text-amber-500"></i> Onde estamos perdendo dinheiro? (Motivos)</h3>
+                        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="ph ph-chart-pie-slice text-amber-500"></i> Onde estamos perdendo dinheiro? (Causa-Raiz)</h3>
                         <div id="chart-exec-motivos" style="height: 350px;"></div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             <!-- ============================================== -->
-            <!-- ABA 2: ANÁLISE DE VENDAS -->
+            <!-- SESSÃO 2: ANÁLISE DE VENDAS E HORÁRIOS -->
             <!-- ============================================== -->
-            <div id="view-vendas" class="hidden-tab animate-fade">
+            <section id="view-vendas" class="animate-fade scroll-mt-8">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4 border-l-4 border-brand-500 pl-3">2. Correlação por Horário e Previsão</h2>
                 
-                <!-- NEW: Correlação por Horário -->
-                <div class="glass p-6 mb-6">
-                    <h3 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2"><i class="ph ph-clock text-blue-500 text-lg"></i> Correlação: Volume vs Conversão por Horário (Intra-day)</h3>
-                    <p class="text-xs text-slate-500 mb-4">Análise para descobrir horários de pico e gargalos de conversão ao longo do dia.</p>
-                    <div id="chart-vendas-horas" style="height: 350px;"></div>
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
+                    <div class="glass p-6 xl:col-span-2">
+                        <h3 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2"><i class="ph ph-clock text-blue-500 text-lg"></i> Correlação: Volume de Contatos vs Conversão (Por Horário)</h3>
+                        <p class="text-xs text-slate-500 mb-4">Esta análise cruza o horário em que o cliente entrou em contato com a taxa de conversão final daquele horário. <b>Isso identifica "Gargalos Operacionais" onde a equipe atende muito mas converte pouco.</b></p>
+                        <div id="chart-vendas-horas" style="height: 400px;"></div>
+                    </div>
+                    <div class="glass p-6 flex flex-col justify-center bg-slate-800 text-white">
+                        <i class="ph ph-brain text-5xl text-brand-400 mb-4"></i>
+                        <h3 class="text-lg font-bold">Insight do Algoritmo</h3>
+                        <div id="insight-vendas-text" class="text-sm text-slate-300 mt-4 space-y-3 leading-relaxed">
+                            <!-- Gerado via JS -->
+                        </div>
+                    </div>
                 </div>
 
-                <div class="glass p-6 mb-6">
-                    <h3 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2"><i class="ph ph-trend-up text-brand-500 text-lg"></i> Forecast: Modelo Preditivo de Demanda (7 Dias)</h3>
-                    <p class="text-xs text-slate-500 mb-4">Utiliza regressão linear sobre a série histórica de atendimentos para projetar o volume futuro, com margem de segurança de 20%.</p>
-                    <div id="chart-vendas-forecast" style="height: 400px;"></div>
+                <div class="glass p-6">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2"><i class="ph ph-trend-up text-brand-500 text-lg"></i> Forecast: Modelo Preditivo de Demanda (Próximos 7 Dias)</h3>
+                    <p class="text-xs text-slate-500 mb-4">O gráfico projeta matematicamente (Regressão Linear Simples) o volume de demanda que a equipe enfrentará nos próximos 7 dias, incluindo uma <b>margem de variação (sombra azul) de 20% para cima e para baixo</b>.</p>
+                    <div id="chart-vendas-forecast" style="height: 350px;"></div>
                 </div>
+            </section>
+
+            <!-- ============================================== -->
+            <!-- SESSÃO 3: ESTOQUE (TOP 20) -->
+            <!-- ============================================== -->
+            <section id="view-operacoes" class="animate-fade scroll-mt-8">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4 border-l-4 border-amber-500 pl-3">3. Operações e Ruptura (Top 20 Pareto)</h2>
                 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="glass p-6">
-                        <h3 class="text-sm font-bold text-slate-800 mb-4">Funil de Conversão (Status Geral)</h3>
-                        <div id="chart-vendas-funil" style="height: 300px;"></div>
-                    </div>
-                    <div class="glass p-6 flex flex-col justify-center items-center text-center">
-                        <i class="ph ph-lightbulb text-5xl text-amber-400 mb-4"></i>
-                        <h3 class="text-lg font-bold text-slate-800">Insight Científico</h3>
-                        <p id="insight-vendas-text" class="text-sm text-slate-600 mt-2 max-w-md"></p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ============================================== -->
-            <!-- ABA 3: OPERAÇÕES E ESTOQUE -->
-            <!-- ============================================== -->
-            <div id="view-operacoes" class="hidden-tab animate-fade">
-                <!-- Alerta Pareto -->
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-6 flex items-start gap-4">
-                    <div class="bg-amber-100 p-2 rounded-lg text-amber-600 mt-1"><i class="ph ph-warning-circle text-2xl"></i></div>
-                    <div>
-                        <h4 class="font-bold text-amber-800">Princípio de Pareto Expandido (Top 20)</h4>
-                        <p class="text-sm text-amber-700 mt-1">Visão aprofundada dos produtos que estão corroendo o funil de vendas. Acione compras imediatamente para esses SKUs.</p>
-                    </div>
+                <div class="ds-insight-box border-amber-500 bg-amber-50 text-amber-800">
+                    <strong>Princípio de Pareto Aplicado:</strong> Em dados de varejo, frequentemente 20% dos produtos em falta causam 80% do seu lucro cessante. Os gráficos abaixo isolam os <b>Top 20 Produtos e Top Marcas</b> exatos que você precisa recomprar com urgência, pois são os que os clientes mais pedem mas a equipe perde a venda por ruptura.
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass p-6">
-                        <h3 class="text-sm font-bold text-slate-800 mb-4">Top 20 Produtos Indisponíveis (Oportunidade Perdida)</h3>
-                        <div id="chart-op-produtos" style="height: 600px;"></div>
+                        <h3 class="text-sm font-bold text-slate-800 mb-2">🚨 Top 20 Produtos Indisponíveis (Oportunidade Perdida)</h3>
+                        <div id="chart-op-produtos" style="height: 700px;"></div>
                     </div>
                     <div class="glass p-6">
-                        <h3 class="text-sm font-bold text-slate-800 mb-4">Top Marcas em Ruptura Crítica</h3>
-                        <div id="chart-op-marcas" style="height: 600px;"></div>
+                        <h3 class="text-sm font-bold text-slate-800 mb-2">📦 Top 20 Marcas em Ruptura Crítica</h3>
+                        <div id="chart-op-marcas" style="height: 700px;"></div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             <!-- ============================================== -->
-            <!-- ABA 4: EQUIPE -->
+            <!-- SESSÃO 4: EQUIPE VS META -->
             <!-- ============================================== -->
-            <div id="view-equipe" class="hidden-tab animate-fade">
+            <section id="view-equipe" class="animate-fade scroll-mt-8">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4 border-l-4 border-emerald-500 pl-3">4. Performance: Vendedores vs Meta</h2>
                 
-                <!-- NEW: Geração de Receita vs Média -->
+                <div class="ds-insight-box border-emerald-500 bg-emerald-50 text-emerald-800">
+                    <strong>Modelo de Atribuição de Meta:</strong> Como não há uma base de metas individuais diretas, o algoritmo infere a <b>Receita Estimada de cada Vendedor</b> multiplicando os ganhos daquele vendedor pelo Ticket Médio da loja. A linha tracejada representa a média gerada pela equipe. Os vendedores acima da linha sustentam a meta da loja.
+                </div>
+
                 <div class="glass p-6 mb-6">
-                    <h3 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2"><i class="ph ph-currency-circle-dollar text-emerald-500 text-lg"></i> Geração de Receita (Estimada) vs Média da Equipe</h3>
-                    <p class="text-xs text-slate-500 mb-4">Projeção de Reais (R$) gerados por cada vendedor (calculado via Ticket Médio) contra a linha de meta/média da equipe.</p>
-                    <div id="chart-equipe-receita" style="height: 350px;"></div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="ph ph-currency-circle-dollar text-emerald-500 text-xl"></i> Receita Gerada (Estimada) vs Média da Equipe</h3>
+                    <div id="chart-equipe-receita" style="height: 400px;"></div>
                 </div>
 
                 <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
                     <div class="glass p-0 xl:col-span-2 overflow-hidden flex flex-col">
                         <div class="p-6 border-b border-slate-100 bg-white">
-                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2"><i class="ph ph-trophy text-amber-500 text-lg"></i> Leaderboard: Data Science Score</h3>
-                            <p class="text-xs text-slate-500 mt-1">Ranking Ponderado: 50% Conversão, 30% Higiene de Tags (CRM), 20% Volume.</p>
+                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2"><i class="ph ph-trophy text-amber-500 text-lg"></i> Leaderboard Completo: Data Science Score</h3>
+                            <p class="text-xs text-slate-500 mt-1">Ranking que balanceia volume e eficiência: 50% Conversão, 30% Higiene de Tags (CRM), 20% Volume total.</p>
                         </div>
                         <div class="overflow-x-auto flex-1 bg-white p-6 pt-0">
                             <table class="w-full text-left text-sm text-slate-600 mt-4">
@@ -325,8 +328,8 @@
                                         <th class="py-3 px-2 font-bold text-center">Contatos</th>
                                         <th class="py-3 px-2 font-bold text-center">Ganhos</th>
                                         <th class="py-3 px-2 font-bold text-center">Taxa Conv.</th>
-                                        <th class="py-3 px-2 font-bold text-center">Qualidade Dados</th>
-                                        <th class="py-3 px-2 font-bold text-right">Score Final</th>
+                                        <th class="py-3 px-2 font-bold text-center">Qualidade</th>
+                                        <th class="py-3 px-2 font-bold text-right">Score Data Science</th>
                                     </tr>
                                 </thead>
                                 <tbody id="table-ranking" class="divide-y divide-slate-100"></tbody>
@@ -334,18 +337,18 @@
                         </div>
                     </div>
                     <div class="glass p-6">
-                        <h3 class="text-sm font-bold text-slate-800 mb-4">Radar de Competências (Top 3)</h3>
-                        <div id="chart-equipe-radar" style="height: 400px;"></div>
+                        <h3 class="text-sm font-bold text-slate-800 mb-4">Radar de Competências (Top 3 Vendedores)</h3>
+                        <p class="text-xs text-slate-500 mb-4">Análise multi-dimensional dos melhores colocados.</p>
+                        <div id="chart-equipe-radar" style="height: 350px;"></div>
                     </div>
                 </div>
-            </div>
+            </section>
 
         </div> <!-- /Dashboard Container -->
     </main>
 
     <!-- CORE LOGIC -->
     <script>
-        // Utilities para formatar moeda
         const fmtMoney = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(val);
         const extrairReais = (val) => {
             if (!val) return 0;
@@ -355,12 +358,9 @@
 
         const App = {
             raw: { vendas: null, produtos: null, vbot: null },
-            state: { activeTab: 'executiva', filterVendedor: 'Todos' },
-            computed: {}, // Guarda resultados pós-filtro
+            state: { filterVendedor: 'Todos' },
+            computed: {},
 
-            // ==========================================
-            // 1. INGESTÃO DE ARQUIVOS
-            // ==========================================
             processFile(event, type) {
                 const file = event.target.files[0];
                 if (!file) return;
@@ -372,7 +372,6 @@
                     const ws = wb.Sheets[wb.SheetNames[0]];
                     this.raw[type] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
 
-                    // Visual feedback
                     const card = document.getElementById(`card-${type}`);
                     card.classList.add('active');
                     document.getElementById(`overlay-${type}`).classList.remove('hidden');
@@ -386,12 +385,10 @@
                 if (this.raw.vendas && this.raw.produtos && this.raw.vbot) {
                     document.getElementById('upload-status').classList.remove('hidden');
                     
-                    // Colapsa header de upload
                     const header = document.getElementById('upload-section');
                     header.classList.add('h-24', 'overflow-hidden');
-                    header.innerHTML = `<div class="max-w-6xl mx-auto flex items-center justify-between h-full px-8"><div class="flex items-center gap-3"><i class="ph ph-check-circle text-emerald-500 text-2xl"></i><span class="font-bold text-slate-800">Dados Carregados com Sucesso</span></div><button onclick="location.reload()" class="text-xs font-bold text-slate-500 hover:text-slate-800">Reiniciar</button></div>`;
+                    header.innerHTML = `<div class="max-w-6xl mx-auto flex items-center justify-between h-full px-8"><div class="flex items-center gap-3"><i class="ph ph-check-circle text-emerald-500 text-2xl"></i><span class="font-bold text-slate-800">Pipeline de Dados Finalizado. Relatório Liberado.</span></div><button onclick="location.reload()" class="text-xs font-bold text-slate-500 border border-slate-300 px-3 py-1 rounded hover:bg-slate-100">Carregar Novos Dados</button></div>`;
                     
-                    // Mostra dashboard e filtros
                     document.getElementById('dashboard-container').classList.remove('hidden');
                     setTimeout(() => document.getElementById('dashboard-container').classList.remove('opacity-0'), 100);
                     document.getElementById('filters-container').classList.remove('hidden');
@@ -400,16 +397,12 @@
                 }
             },
 
-            // ==========================================
-            // 2. MOTOR DE DADOS (DATA SCIENCE ENGINE)
-            // ==========================================
             initEngine() {
                 this.populateFilters();
-                this.applyFilters(); // Roda motor primeira vez
+                this.applyFilters();
             },
 
             populateFilters() {
-                // Extrai vendedores únicos do VBot
                 let vends = new Set();
                 for (let i = 1; i < this.raw.vbot.length; i++) {
                     let row = this.raw.vbot[i];
@@ -430,13 +423,12 @@
 
             applyFilters() {
                 this.state.filterVendedor = document.getElementById('filter-vendedor').value;
-                document.getElementById('active-filter-label').innerText = this.state.filterVendedor === 'Todos' ? 'Todos os Vendedores' : this.state.filterVendedor;
+                document.getElementById('active-filter-label').innerText = this.state.filterVendedor === 'Todos' ? 'Contexto Global: Todos os Vendedores' : `Filtrado p/ Vendedor: ${this.state.filterVendedor}`;
                 this.computeData();
                 this.renderUI();
             },
 
             computeData() {
-                // Zera computed
                 let c = {
                     receita: 0, metaTot: 0, dias: [], realY: [], metaY: [],
                     totalAt: 0, ganhos: 0, perdidos: 0, semClass: 0,
@@ -445,7 +437,7 @@
                 };
                 const vFilter = this.state.filterVendedor.toUpperCase();
 
-                // --- 2.1 Processa Vendas ---
+                // Processa Vendas
                 for (let i = 1; i < this.raw.vendas.length; i++) {
                     let row = this.raw.vendas[i];
                     if (!row || row.length < 7) continue;
@@ -463,7 +455,7 @@
                     }
                 }
 
-                // --- 2.2 Processa VBot (Filtro Aplicado e Extração de Hora) ---
+                // Processa VBot
                 for (let i = 1; i < this.raw.vbot.length; i++) {
                     let row = this.raw.vbot[i];
                     if (!row || row.length < 10) continue;
@@ -478,7 +470,6 @@
                     let dataCriacaoRaw = row[10] ? row[10].toString() : "";
                     let dataCriacao = dataCriacaoRaw.split(' ')[0] || "1/1/2026";
                     
-                    // Extrai a Hora para Correlação
                     let horaStr = dataCriacaoRaw.split(' ')[1];
                     let horaNum = horaStr ? parseInt(horaStr.split(':')[0]) : null;
 
@@ -487,7 +478,6 @@
                     c.atendentes[atendente].total++;
                     c.serieTemporal[dataCriacao] = (c.serieTemporal[dataCriacao] || 0) + 1;
 
-                    // Agrupamento por Hora
                     if (horaNum !== null && !isNaN(horaNum)) {
                         if (!c.horas[horaNum]) c.horas[horaNum] = { total: 0, ganhos: 0, perdidos: 0 };
                         c.horas[horaNum].total++;
@@ -512,7 +502,7 @@
                     }
                 }
 
-                // --- 2.3 Processa Produtos em Falta ---
+                // Processa Produtos
                 for (let i = 1; i < this.raw.produtos.length; i++) {
                     let row = this.raw.produtos[i];
                     if (!row || row.length < 4) continue;
@@ -524,7 +514,7 @@
                     if (marca && marca !== 'QUALQUER') c.marcas[marca] = (c.marcas[marca] || 0) + 1;
                 }
 
-                // --- 2.4 Cálculos Derivados Avançados ---
+                // Cálculos
                 c.ticketMedio = c.ganhos > 0 ? (c.receita / c.ganhos) : 0;
                 c.receitaPerdidaEstoque = c.perdasPorFalta * c.ticketMedio;
                 c.pctMeta = c.metaTot > 0 ? (c.receita / (c.metaTot * c.dias.length)) * 100 : 0;
@@ -533,9 +523,6 @@
                 this.computed = c;
             },
 
-            // ==========================================
-            // 3. RENDERIZAÇÃO DE UI E GRÁFICOS
-            // ==========================================
             renderUI() {
                 this.renderKPIs();
                 this.renderAlerts();
@@ -543,6 +530,8 @@
                 this.renderChartsVendas();
                 this.renderChartsOperacoes();
                 this.renderEquipe();
+                // O dashboard todo é desenhado em scroll. O resize no plotly ajusta eventuais divs escondidas.
+                window.dispatchEvent(new Event('resize'));
             },
 
             renderKPIs() {
@@ -557,49 +546,44 @@
                 document.getElementById('kpi-ticket').innerText = fmtMoney(c.ticketMedio);
                 
                 document.getElementById('kpi-loss-brl').innerText = fmtMoney(c.receitaPerdidaEstoque);
-                document.getElementById('kpi-loss-sub').innerText = `${c.perdasPorFalta} vendas perdidas p/ falta`;
+                document.getElementById('kpi-loss-sub').innerText = `${c.perdasPorFalta} perdas catalogadas`;
             },
 
             renderAlerts() {
                 const c = this.computed;
                 let html = '';
 
-                // Alerta Financeiro
                 if (c.pctMeta < 90) {
                     html += `<div class="bg-amber-50 border border-amber-200 p-4 rounded-xl flex items-start gap-3">
                                 <i class="ph ph-warning text-3xl text-amber-500"></i>
-                                <div><h4 class="font-bold text-amber-800">Risco no Faturamento</h4><p class="text-xs text-amber-700 mt-1">Operando a ${c.pctMeta.toFixed(1)}% do ritmo esperado. Ação comercial necessária.</p></div>
+                                <div><h4 class="font-bold text-amber-800">Risco Estratégico no Faturamento</h4><p class="text-xs text-amber-700 mt-1">A operação está rodando a ${c.pctMeta.toFixed(1)}% da meta. Necessário aumentar conversão de base ou ticket médio.</p></div>
                              </div>`;
                 } else {
                     html += `<div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex items-start gap-3">
                                 <i class="ph ph-rocket text-3xl text-emerald-500"></i>
-                                <div><h4 class="font-bold text-emerald-800">Performance Saudável</h4><p class="text-xs text-emerald-700 mt-1">Ritmo de atingimento de meta satisfatório (${c.pctMeta.toFixed(1)}%).</p></div>
+                                <div><h4 class="font-bold text-emerald-800">Performance Saudável</h4><p class="text-xs text-emerald-700 mt-1">Ritmo de atingimento de meta superando o esperado (${c.pctMeta.toFixed(1)}%).</p></div>
                              </div>`;
                 }
 
-                // Alerta Ruptura Crítica
                 let topMotivo = Object.keys(c.motivos).reduce((a, b) => c.motivos[a] > c.motivos[b] ? a : b, "");
                 if (topMotivo && (topMotivo.toLowerCase().includes("falta") || topMotivo.toLowerCase().includes("não tem"))) {
                     html += `<div class="bg-rose-50 border border-rose-200 p-4 rounded-xl flex items-start gap-3">
                                 <i class="ph ph-siren text-3xl text-rose-500"></i>
-                                <div><h4 class="font-bold text-rose-800">Alerta de Ruptura (Causa Raiz)</h4><p class="text-xs text-rose-700 mt-1">O principal motivo de perda é de estoque ("${topMotivo}"). Potencial lucro cessante alto.</p></div>
+                                <div><h4 class="font-bold text-rose-800">Causa Raiz de Perdas Identificada</h4><p class="text-xs text-rose-700 mt-1">O principal vilão da perda de vendas é Ruptura de Estoque ("${topMotivo}").</p></div>
                              </div>`;
                 }
                 document.getElementById('alerts-container').innerHTML = html;
             },
 
-            // --- GRÁFICOS ---
             renderChartsExecutiva() {
                 const c = this.computed;
                 const layPadrao = { margin: { t: 10, b: 30, l: 40, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter', color: '#475569' } };
                 
-                // Chart Vendas
                 Plotly.newPlot('chart-exec-vendas', [
                     { x: c.dias, y: c.realY, type: 'bar', name: 'Faturamento', marker: { color: '#6366f1', borderRadius: 4 } },
                     { x: c.dias, y: c.metaY, type: 'scatter', mode: 'lines', name: 'Meta Diária', line: { color: '#10b981', dash: 'dash', width: 2 } }
                 ], { ...layPadrao, legend: { orientation: 'h', y: -0.2 } });
 
-                // Chart Motivos (Donut)
                 let mKeys = Object.keys(c.motivos).sort((a, b) => c.motivos[b] - c.motivos[a]).slice(0, 5);
                 let mVals = mKeys.map(k => c.motivos[k]);
                 Plotly.newPlot('chart-exec-motivos', [{
@@ -611,7 +595,7 @@
             renderChartsVendas() {
                 const c = this.computed;
                 
-                // 1. Chart Intra-Day Correlação (NEW)
+                // 1. Correlação Horário
                 let hKeys = Object.keys(c.horas).map(h => parseInt(h)).sort((a,b)=>a-b);
                 let hTot = hKeys.map(h => c.horas[h].total);
                 let hConv = hKeys.map(h => (c.horas[h].ganhos / (c.horas[h].total || 1)) * 100);
@@ -621,7 +605,7 @@
                     { x: hKeys.map(h => h+'h'), y: hConv, type: 'scatter', mode: 'lines+markers', name: 'Conversão (%)', yaxis: 'y2', line: { color: '#3b82f6', width: 3 }, marker: {size: 8} }
                 ], { 
                     margin: { t: 10, b: 30, l: 40, r: 40 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' },
-                    yaxis: { title: 'Volume' }, yaxis2: { title: 'Taxa de Conversão %', overlaying: 'y', side: 'right', range: [0, Math.max(100, ...hConv)*1.1] },
+                    yaxis: { title: 'Volume' }, yaxis2: { title: 'Taxa Conv. %', overlaying: 'y', side: 'right', range: [0, Math.max(100, ...hConv)*1.1] },
                     legend: { orientation: 'h', y: -0.2 }, hovermode: 'x unified'
                 });
 
@@ -641,47 +625,40 @@
                     let futY = futX.map(x => Math.max(0, slope * x + intercept));
                     
                     Plotly.newPlot('chart-vendas-forecast', [
-                        { x: xVals, y: yVals, mode: 'markers+lines', name: 'Real (Volume Atendimentos)', marker: { color: '#0f172a', size: 6 } },
-                        { x: futX, y: futY, mode: 'lines+markers', name: 'Projeção (7 Dias)', marker: { symbol: 'diamond', size: 8 }, line: { color: '#6366f1', width: 3 } },
+                        { x: xVals, y: yVals, mode: 'markers+lines', name: 'Real (Atendimentos)', marker: { color: '#0f172a', size: 6 } },
+                        { x: futX, y: futY, mode: 'lines+markers', name: 'Projeção Regressão Linear', marker: { symbol: 'diamond', size: 8 }, line: { color: '#6366f1', width: 3 } },
                         { x: futX.concat(futX.slice().reverse()), y: futY.map(y => y * 1.2).concat(futY.map(y => y * 0.8).reverse()), fill: 'toself', fillcolor: 'rgba(99, 102, 241, 0.1)', line: { color: 'transparent' }, name: 'Margem (±20%)' }
                     ], { margin: { t: 10, b: 30, l: 30, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' }, legend: { orientation: 'h', y: -0.2 } });
                 }
 
-                // 3. Funil 
-                Plotly.newPlot('chart-vendas-funil', [
-                    { y: ['Contatos Totais', 'Atend. Classificados', 'Ganhos'], x: [c.totalAt, c.totalAt - c.semClass, c.ganhos], type: 'bar', orientation: 'h', marker: { color: ['#94a3b8', '#3b82f6', '#10b981'] } }
-                ], { margin: { t: 10, b: 30, l: 150, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' } });
-
-                // 4. Data Science Insight Generator
+                // Insights de Data Science
                 let msg = "";
-                
-                // Peak loss hour insight
                 let maxLossHour = -1, maxLoss = 0;
                 for(let h in c.horas) { if(c.horas[h].perdidos > maxLoss) { maxLoss = c.horas[h].perdidos; maxLossHour = h; } }
                 
-                if (maxLossHour !== -1 && maxLoss > 0) {
-                    msg += `🕰️ O horário de pico crítico é às <b>${maxLossHour}h</b>, concentrando o maior número de perdas.<br>`;
-                }
+                msg += `<div><strong class='text-brand-400 block mb-1'>⏳ Correlação de Horário (Descoberta):</strong> O pico de volume de perda de vendas na loja ocorre historicamente na faixa das <b>${maxLossHour !== -1 ? maxLossHour : 'N/A'}h</b>. É necessário verificar escala e disponibilidade de estoque nestes horários de pico.</div>`;
 
                 if (c.txConv > 30) {
-                    msg += "✅ A taxa de conversão geral está em patamar de excelência (acima de 30%).<br>";
+                    msg += `<div><strong class='text-emerald-400 block mb-1'>✅ Taxa de Conversão:</strong> A média de ${c.txConv.toFixed(1)}% está em patamar satisfatório frente ao mercado, indicando um funil de fechamento eficiente por parte da equipe.</div>`;
                 } else {
-                    msg += "⚠️ Taxa de conversão aponta gargalo severo na argumentação ou estoque.<br>";
+                    msg += `<div><strong class='text-amber-400 block mb-1'>⚠️ Oportunidade de Conversão:</strong> O índice de ${c.txConv.toFixed(1)}% indica que muito fluxo é atraído mas a argumentação ou falta de mix impedem o fechamento.</div>`;
                 }
                 
-                if(c.semClass > c.totalAt * 0.2) msg += "<span class='text-rose-500 font-bold'>🚨 Qualidade de CRM: Mais de 20% do funil é 'Lixo' (sem classificação).</span>";
+                if(c.semClass > c.totalAt * 0.2) {
+                    msg += `<div><strong class='text-rose-400 block mb-1'>🚨 Qualidade de Dados Crítica (CRM):</strong> Um volume enorme (${c.semClass} registros) está sem classificação final ("Lixo no funil"). A equipe está negligenciando o preenchimento da plataforma.</div>`;
+                }
                 document.getElementById('insight-vendas-text').innerHTML = msg;
             },
 
             renderChartsOperacoes() {
                 const c = this.computed;
-                // Alterado de Top 8 para Top 20 conforme pedido
+                // Top 20 EXATO
                 let topMarcas = Object.entries(c.marcas).sort((a, b) => b[1] - a[1]).slice(0, 20);
                 let topProds = Object.entries(c.prods).sort((a, b) => b[1] - a[1]).slice(0, 20);
                 const layH = { margin: { t: 10, b: 30, l: 150, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' } };
 
                 Plotly.newPlot('chart-op-marcas', [{ x: topMarcas.map(x => x[1]).reverse(), y: topMarcas.map(x => x[0]).reverse(), type: 'bar', orientation: 'h', marker: { color: '#f59e0b' } }], layH);
-                // Aumentar a margem esquerda para caber os nomes longos dos produtos
+                // Aumentar a margem para textos muito longos de produtos
                 Plotly.newPlot('chart-op-produtos', [{ x: topProds.map(x => x[1]).reverse(), y: topProds.map(x => x[0]).reverse(), type: 'bar', orientation: 'h', marker: { color: '#ef4444' } }], { ...layH, margin: { t: 10, b: 30, l: 250, r: 10 } });
             },
 
@@ -701,19 +678,19 @@
                 }
                 ranking.sort((a, b) => b.score - a.score);
 
-                // --- 1. Gráfico de Receita vs Média (NEW) ---
+                // --- 1. Gráfico de Receita vs Média (Vendedores vs Meta) ---
                 if (ranking.length > 0) {
                     let vNomes = ranking.map(r => r.nome);
-                    let vReceita = ranking.map(r => r.ganhos * c.ticketMedio);
+                    let vReceita = ranking.map(r => r.ganhos * c.ticketMedio); // Receita baseada em ticket
                     let mediaReceita = vReceita.reduce((a,b)=>a+b, 0) / vReceita.length;
                     
                     Plotly.newPlot('chart-equipe-receita', [
-                        { x: vNomes, y: vReceita, type: 'bar', name: 'Receita Gerada (Est.)', marker: { color: '#10b981', borderRadius: 4 } },
-                        { x: vNomes, y: Array(vNomes.length).fill(mediaReceita), type: 'scatter', mode: 'lines', name: 'Média da Equipe', line: { color: '#ef4444', dash: 'dash', width: 2 } }
-                    ], { margin: { t: 10, b: 50, l: 60, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' }, legend: { orientation: 'h', y: -0.3 } });
+                        { x: vNomes, y: vReceita, type: 'bar', name: 'Receita Gerada por Vendedor (Est. via Ticket Médio)', marker: { color: '#10b981', borderRadius: 4 } },
+                        { x: vNomes, y: Array(vNomes.length).fill(mediaReceita), type: 'scatter', mode: 'lines', name: 'Linha d\\'água (Média/Meta da Equipe)', line: { color: '#ef4444', dash: 'dash', width: 2 } }
+                    ], { margin: { t: 10, b: 80, l: 60, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' }, legend: { orientation: 'h', y: -0.4 } });
                 }
 
-                // --- 2. Tabela ---
+                // --- 2. Tabela Leaderboard ---
                 let htmlTabela = '';
                 let radarData = [];
                 ranking.forEach((r, i) => {
@@ -731,7 +708,7 @@
                     if (i < 3) radarData.push({
                         type: 'scatterpolar',
                         r: [r.txConv * 100, r.txClass * 100, (r.total / maxTot) * 100, r.score, r.txConv * 100],
-                        theta: ['Conversão', 'Tags Corretas', 'Volume', 'Score Final', 'Conversão'],
+                        theta: ['Conversão', 'Tags Corretas', 'Volume de Fluxo', 'Score (Científico)', 'Conversão'],
                         fill: 'toself', name: r.nome
                     });
                 });
@@ -745,47 +722,19 @@
                 });
             },
 
-            // ==========================================
-            // 4. NAVEGAÇÃO E EXPORTAÇÃO
-            // ==========================================
-            switchTab(tabId) {
-                // UI de Botões
-                document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-                document.getElementById(`nav-${tabId}`).classList.add('active');
-                
-                // Titulos
-                const titles = {
-                    'executiva': ['Visão Executiva', 'Resumo C-Level de Performance e Alertas Críticos'],
-                    'vendas': ['Análise de Vendas', 'Funil, Conversão e Modelo Preditivo'],
-                    'operacoes': ['Operações e Ruptura', 'Análise de Pareto para Oportunidades de Estoque'],
-                    'equipe': ['Performance da Equipe', 'Data Science Score e Ranking de Atendentes']
-                };
-                document.getElementById('page-title').innerText = titles[tabId][0];
-                document.getElementById('page-subtitle').innerText = titles[tabId][1];
-
-                // Conteúdo
-                ['executiva', 'vendas', 'operacoes', 'equipe'].forEach(t => {
-                    document.getElementById(`view-${t}`).classList.add('hidden-tab');
-                });
-                document.getElementById(`view-${tabId}`).classList.remove('hidden-tab');
-                
-                // Re-render plotly charts due to display:none issue
-                window.dispatchEvent(new Event('resize'));
-            },
-
             exportPDF() {
                 const element = document.getElementById('main-content');
                 const bodyEl = document.getElementById('app-body');
                 
-                // Fix Cut-off: Remove hard height bounds temporarily
+                // Fix Cut-off: Remove hard height bounds temporarily to allow scrolling area to expand
                 bodyEl.classList.remove('h-screen', 'overflow-hidden');
                 element.classList.remove('h-screen', 'overflow-y-auto');
                 
                 const opt = {
                     margin: 0.2,
-                    filename: `Report_Animaz_${new Date().toISOString().split('T')[0]}.pdf`,
+                    filename: `Report_Animaz_CLevel_${new Date().toISOString().split('T')[0]}.pdf`,
                     image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { scale: 2, scrollY: 0, windowHeight: element.scrollHeight },
+                    html2canvas: { scale: 1.5, scrollY: 0, windowHeight: element.scrollHeight },
                     jsPDF: { unit: 'in', format: 'letter', orientation: 'landscape' }
                 };
                 
@@ -793,6 +742,9 @@
                 const hdr = document.getElementById('upload-section');
                 hdr.style.display = 'none';
                 
+                // Força todos os gráficos a re-renderizarem pro caso de bugs visuais
+                window.dispatchEvent(new Event('resize'));
+
                 html2pdf().set(opt).from(element).save().then(() => {
                     // Restore original classes
                     hdr.style.display = 'block';
