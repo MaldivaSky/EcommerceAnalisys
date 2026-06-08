@@ -686,7 +686,7 @@
                     
                     Plotly.newPlot('chart-equipe-receita', [
                         { x: vNomes, y: vReceita, type: 'bar', name: 'Receita Gerada por Vendedor (Est. via Ticket Médio)', marker: { color: '#10b981', borderRadius: 4 } },
-                        { x: vNomes, y: Array(vNomes.length).fill(mediaReceita), type: 'scatter', mode: 'lines', name: 'Linha d\\'água (Média/Meta da Equipe)', line: { color: '#ef4444', dash: 'dash', width: 2 } }
+                        { x: vNomes, y: Array(vNomes.length).fill(mediaReceita), type: 'scatter', mode: 'lines', name: "Linha d'água (Média/Meta da Equipe)", line: { color: '#ef4444', dash: 'dash', width: 2 } }
                     ], { margin: { t: 10, b: 80, l: 60, r: 10 }, paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', font: { family: 'Inter' }, legend: { orientation: 'h', y: -0.4 } });
                 }
 
